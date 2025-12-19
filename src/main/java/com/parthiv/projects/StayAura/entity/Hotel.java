@@ -29,11 +29,16 @@ public class Hotel {
     private String[] amenities;
 
     @CreationTimestamp
+    @Column(updatable = false)
     private LocalDate createdAt;
 
     @UpdateTimestamp
+    @Column(updatable = false)
     private LocalDateTime updatedAt;
 
     @Embedded
     private HotelContactInfo contactInfo;
+
+    @Column(nullable = false)
+    private Boolean active;
 }
