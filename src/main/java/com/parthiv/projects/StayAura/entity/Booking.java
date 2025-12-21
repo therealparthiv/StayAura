@@ -1,5 +1,6 @@
 package com.parthiv.projects.StayAura.entity;
 
+import com.parthiv.projects.StayAura.entity.enums.BookingStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -46,4 +47,12 @@ public class Booking {
     @UpdateTimestamp
     @Column(updatable = false)
     private LocalDateTime updatedAt;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payment_id")
+    private Payment payment;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private BookingStatus bookingStatus;
 }
