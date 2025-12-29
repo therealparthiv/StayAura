@@ -35,9 +35,9 @@ public class RoomAdminController {
     }
 
     @DeleteMapping("/{roomId}")
-    public ResponseEntity<RoomDto> deleteRoomById(@PathVariable Long hotelId,
-                                                  @PathVariable Long roomId){
-        roomService.deleteRoomById(roomId);
+    public ResponseEntity<Void> deleteRoomById(@PathVariable Long hotelId,
+                                               @PathVariable Long roomId) {
+        roomService.deleteRoomById(hotelId, roomId);
         return ResponseEntity.noContent().build();
     }
 }

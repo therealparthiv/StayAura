@@ -5,11 +5,13 @@ import com.parthiv.projects.StayAura.entity.Hotel;
 import com.parthiv.projects.StayAura.entity.Room;
 import com.parthiv.projects.StayAura.exception.ResourceNotFoundException;
 import com.parthiv.projects.StayAura.repository.HotelRepository;
+import com.parthiv.projects.StayAura.repository.InventoryRepository;
 import com.parthiv.projects.StayAura.repository.RoomRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -19,9 +21,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class RoomServiceImpl implements RoomService {
+    private final InventoryRepository inventoryRepository;
 
     private final RoomRepository roomRepository;
     private final HotelRepository hotelRepository;
+    private final InventoryService inventoryService;
     private final ModelMapper modelMapper;
 
     @Override
@@ -35,7 +39,10 @@ public class RoomServiceImpl implements RoomService {
         room.setHotel(hotel);
         room = roomRepository.save(room);
 
-        //TODO: create inventory as soon as room is created and hotel is active
+
+        if(hotel.getActive()){
+            inventoryService.initializeRoomForAYear(room);
+        }
 
         return modelMapper.map(room, RoomDto.class);
     }
@@ -67,12 +74,18 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    public void deleteRoomById(Long roomId) {
-        log.info("Deleting the room with ID: {}", roomId);
-        boolean exists=roomRepository.existsById(roomId);
-        if(!exists) throw new ResourceNotFoundException("Room not found with ID: " + roomId);
+    @Transactional
+    public void deleteRoomById(Long hotelId, Long roomId) {
+        log.info("Deleting the room with ID: {} from hotel: {}", roomId, hotelId);
+
+        // Validate that the room exists AND belongs to this hotel
+        Room room = roomRepository.findByIdAndHotelId(roomId, hotelId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Room not found with ID: " + roomId + " in Hotel: " + hotelId));
+
+        inventoryService.deleteAllFutureInventories(room);
         roomRepository.deleteById(roomId);
-        //TODO: Delete all future inventory for this room
+
     }
 
     @Override

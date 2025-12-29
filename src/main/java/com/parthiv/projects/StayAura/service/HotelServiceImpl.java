@@ -2,19 +2,24 @@ package com.parthiv.projects.StayAura.service;
 
 import com.parthiv.projects.StayAura.dto.HotelDto;
 import com.parthiv.projects.StayAura.entity.Hotel;
+import com.parthiv.projects.StayAura.entity.Room;
 import com.parthiv.projects.StayAura.exception.ResourceNotFoundException;
 import com.parthiv.projects.StayAura.repository.HotelRepository;
+import com.parthiv.projects.StayAura.repository.RoomRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class HotelServiceImplementation implements HotelService{
+public class HotelServiceImpl implements HotelService{
+    private final RoomRepository roomRepository;
 
     private final HotelRepository hotelRepository;
+    private final InventoryService inventoryService;
     private final ModelMapper modelMapper;
 
     @Override
@@ -49,15 +54,19 @@ public class HotelServiceImplementation implements HotelService{
     }
 
     @Override
+    @Transactional
     public void deleteHotelById(Long id) {
         log.info("Deleting Hotel with id : {}", id);
-        boolean exists= hotelRepository.existsById(id);
-         if(!exists)
-             throw new ResourceNotFoundException("Hotel not found with id: {}" +id);
-        hotelRepository.deleteById(id);
-        //TODO: delete the future inventories for this hotel
+        Hotel hotel=hotelRepository
+                .findById(id)
+                .orElseThrow(()->new ResourceNotFoundException("Hotel not found with id: {}" +id));
 
-        return ;
+        for(Room room: hotel.getRooms()){
+            inventoryService.deleteAllFutureInventories(room);
+            roomRepository.deleteById(room.getId());
+        }
+
+        hotelRepository.deleteById(id);
     }
 
     @Override
@@ -68,7 +77,11 @@ public class HotelServiceImplementation implements HotelService{
                 .orElseThrow(()->new ResourceNotFoundException("Hotel not found with id: {}" +hotelId));
 
         hotel.setActive(true);
-        //TODO: Create inventory for all rooms of this hotel
 
+        //Assuming only do it once
+
+        for(Room room: hotel.getRooms()){
+            inventoryService.initializeRoomForAYear(room);
+        }
     }
 }

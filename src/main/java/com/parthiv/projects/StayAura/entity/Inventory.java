@@ -1,25 +1,24 @@
 package com.parthiv.projects.StayAura.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-
 @Entity
 @Getter
 @Setter
 @Table(
-        indexes = {},
         uniqueConstraints = @UniqueConstraint(
                 name = "unique_hotel_room_date",
-                columnNames={"hotel_id","room_id","date"}
-        )
-)
+                columnNames = {"hotel_id", "room_id", "date"}
+        ))
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Inventory {
 
     @Id
@@ -31,16 +30,17 @@ public class Inventory {
     private Hotel hotel;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name="room_id", nullable = false)
+    @JoinColumn(name= "room_id", nullable = false)
     private Room room;
 
     @Column(nullable = false)
     private LocalDate date;
 
-    //There should be a unique key with these 3 fields
-
     @Column(nullable = false, columnDefinition = "INTEGER DEFAULT 0")
     private Integer bookedCount;
+
+    @Column(nullable = false, columnDefinition = "INTEGER DEFAULT 0")
+    private Integer reservedCount;
 
     @Column(nullable = false)
     private Integer totalCount;
@@ -49,13 +49,13 @@ public class Inventory {
     private BigDecimal surgeFactor;
 
     @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal price; //basePrice*surgeFactor
+    private BigDecimal price;
 
     @Column(nullable = false)
     private String city;
 
     @Column(nullable = false)
-    private Boolean closed; //admin can set
+    private Boolean closed;
 
     @CreationTimestamp
     @Column(updatable = false)
